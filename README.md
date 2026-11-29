@@ -57,8 +57,14 @@ Script `setup.ps1` sẽ:
 # Resume:      .\.venv\Scripts\python.exe train_unified.py --resume
 ```
 
-rnet** để tải `yolo11l.pt`, `yolo11n.pt` (AMP check) và font `Arial.ttf`.
-> Server offline thì copy sẵn `yolo11l.pt` vào `weights\` và chạy với `--model weights\yolo11l.pt`.
+> `train_unified.py` tự dùng `weights\yolo11l.pt` nếu đã có; nếu chưa có thì Ultralytics sẽ tự tải (cần Internet).
+> Tải riêng / tải thêm model khác:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\download_weights.ps1                       # yolo11l + yolo11n + Arial.ttf
+powershell -ExecutionPolicy Bypass -File .\download_weights.ps1 -Models yolo11l,yolo11x
+.\.venv\Scripts\python.exe train_unified.py --model yolo11x.pt                        # tự lấy weights\yolo11x.pt
+```
 
 ---
 
