@@ -98,20 +98,25 @@ def find_data_yaml(ds_dir: Path) -> Path:
 def setup_dataset(dataset_name: str, zip_name: str) -> Path:
     """Unzip dataset if needed and rewrite data.yaml with absolute local paths."""
     ds_dir = DATASETS_DIR / dataset_name
-    zip_path = DATASETS_DIR / zip_name
+    # Chấp nhận zip đặt trong datasets/ hoặc ngay thư mục gốc project (cạnh train_unified.py).
+    zip_candidates = (DATASETS_DIR / zip_name, BASE_DIR / zip_name)
+    zip_path = next((z for z in zip_candidates if z.is_file()), zip_candidates[0])
 
     # setup.ps1 tạo sẵn khung thư mục rỗng; chỉ coi là "đã có dataset" khi bên trong có file thật.
     has_files = ds_dir.exists() and any(p.is_file() for p in ds_dir.rglob("*"))
     if not has_files:
         if not zip_path.exists():
             raise FileNotFoundError(
-                f"Dataset trống: chưa có ảnh trong {ds_dir} và không thấy file {zip_path}. "
+                f"Dataset trống: chưa có ảnh trong {ds_dir} và không thấy file "
+                f"{' hoặc '.join(str(z) for z in zip_candidates)}. "
                 "Hãy copy yolo_dataset_unified.zip (hoặc ảnh/nhãn + data.yaml) vào Train_Server/datasets/."
             )
+        if not zipfile.is_zipfile(zip_path):
+            raise RuntimeError(f"{zip_path} không phải file zip hợp lệ (tải/copy chưa xong hoặc bị hỏng?).")
         # Giải nén vào thư mục tạm rồi đổi tên: nếu bị ngắt giữa chừng sẽ không để lại dataset dở dang.
         tmp_dir = ds_dir.with_name(ds_dir.name + ".partial")
         shutil.rmtree(tmp_dir, ignore_errors=True)
-        print(f"Đang giải nén {zip_path.name} -> {ds_dir} ...")
+        print(f"Đang giải nén {zip_path} -> {ds_dir} ...")
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(tmp_dir)
         shutil.rmtree(ds_dir, ignore_errors=True)  # chỉ chứa thư mục rỗng (đã kiểm tra ở trên)

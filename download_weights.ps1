@@ -51,7 +51,9 @@ function Get-Asset {
 }
 
 Write-Host "`n==> Tải weights vào $WeightsDir" -ForegroundColor Cyan
-$all = @($Models) + "yolo11n" | ForEach-Object { $_ -replace '\.pt$', '' } | Select-Object -Unique
+# Khi gọi qua "powershell -File", "-Models yolo11l,yolo11x" đến dưới dạng MỘT chuỗi -> tự tách dấu phẩy.
+$all = @($Models) + "yolo11n" | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() -replace '\.pt$', '' } |
+    Where-Object { $_ } | Select-Object -Unique
 foreach ($m in $all) {
     Get-Asset -Url "https://github.com/ultralytics/assets/releases/download/$Release/$m.pt" `
               -Dest (Join-Path $WeightsDir "$m.pt") -MinBytes 1MB

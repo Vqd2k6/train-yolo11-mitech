@@ -29,11 +29,24 @@ function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 function Ok($msg)   { Write-Host "    [OK] $msg" -ForegroundColor Green }
 function Warn($msg) { Write-Host "    [!]  $msg" -ForegroundColor Yellow }
 
+# Run/Probe cố ý KHÔNG khai báo param(): dùng $args để PowerShell không bắt nhầm cờ của lệnh ngoài
+# (vd "-r" của pip sẽ bị hiểu thành tham số "-Rest" nếu hàm có param tên Rest).
 function Run {
     # Chạy lệnh ngoài và dừng ngay nếu exit code != 0 (PowerShell không tự làm việc này).
-    param([string]$Exe, [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
-    & $Exe @Rest
-    if ($LASTEXITCODE -ne 0) { throw "Lệnh thất bại (exit $LASTEXITCODE): $Exe $($Rest -join ' ')" }
+    $exe = $args[0]; $rest = @($args | Select-Object -Skip 1)
+    & $exe @rest
+    if ($LASTEXITCODE -ne 0) { throw "Lệnh thất bại (exit $LASTEXITCODE): $exe $($rest -join ' ')" }
+}
+
+function Probe {
+    # Chạy lệnh ngoài chỉ để kiểm tra, bỏ qua stderr. Trên PowerShell 5.1, "2>$null" cộng với
+    # ErrorActionPreference=Stop sẽ biến stderr (vd traceback "No module named torch") thành lỗi dừng script.
+    $exe = $args[0]; $rest = @($args | Select-Object -Skip 1)
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { $out = & $exe @rest 2>$null; $code = $LASTEXITCODE } catch { $out = $null; $code = 1 }
+    finally { $ErrorActionPreference = $old }
+    return [pscustomobject]@{ Code = $code; Out = $out }
 }
 
 # -----------------------------------------------------------------------------
@@ -84,8 +97,8 @@ $candidates = @(
 )
 $Py = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $Py -and (Get-Command py -ErrorAction SilentlyContinue)) {
-    $found = & py "-$Major.$Minor" -c "import sys; print(sys.executable)" 2>$null
-    if ($LASTEXITCODE -eq 0 -and $found) { $Py = $found.Trim() }
+    $r = Probe py "-$Major.$Minor" -c "import sys; print(sys.executable)"
+    if ($r.Code -eq 0 -and $r.Out) { $Py = "$($r.Out)".Trim() }
 }
 
 if (-not $Py) {
@@ -122,12 +135,12 @@ Run $VenvPy -m pip install --upgrade pip --quiet
 # 5. PyTorch CUDA TRƯỚC, rồi mới tới ultralytics (tránh pip kéo torch CPU từ PyPI)
 # -----------------------------------------------------------------------------
 Step "Cài PyTorch ($Cuda)"
-$hasCudaTorch = $false
-& $VenvPy -c "import torch,sys; sys.exit(0 if torch.version.cuda else 1)" 2>$null
-if ($LASTEXITCODE -eq 0) { $hasCudaTorch = $true }
+$hasCudaTorch = (Probe $VenvPy -c "import torch,sys; sys.exit(0 if torch.version.cuda else 1)").Code -eq 0
 if ($hasCudaTorch) {
     Ok "Đã có torch CUDA, bỏ qua (dùng -Recreate để cài lại)"
 } else {
+    # Nếu lỡ có torch bản CPU, pip coi là "đã thoả" và không cài bản CUDA -> gỡ trước.
+    Probe $VenvPy -m pip uninstall -y torch torchvision | Out-Null
     Run $VenvPy -m pip install torch torchvision --index-url "https://download.pytorch.org/whl/$Cuda"
 }
 
@@ -166,6 +179,9 @@ if (-not $SkipWeights) {
     try { & (Join-Path $Root "download_weights.ps1") }
     catch { Warn "Tải weights lỗi: $($_.Exception.Message). Chạy lại .\download_weights.ps1 sau, hoặc để train tự tải." }
 }
+
+# Đánh dấu cài đặt thành công: train.bat dựa vào file này để biết có cần chạy lại setup hay không.
+Set-Content -Path (Join-Path $Venv ".setup_ok") -Value (Get-Date -Format o) -Encoding ASCII
 
 Step "HOÀN TẤT"
 Write-Host @"

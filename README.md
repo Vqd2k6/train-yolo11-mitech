@@ -4,17 +4,26 @@ Hệ thống huấn luyện mô hình **YOLOv11** trên **NVIDIA GeForce RTX 509
 
 ---
 
-## ⚡ NHANH: 3 Lệnh
-
-### 📂 Lệnh 0 — Kéo code về server
+## ⚡ NHANH: Clone → bỏ data → 1 lệnh
 
 ```powershell
 git clone https://github.com/Vqd2k6/train-yolo11-mitech.git Train_Server
 cd Train_Server
-# Lần sau cập nhật code mới:  git pull
+# copy yolo_dataset_unified.zip vào Train_Server\  (hoặc Train_Server\datasets\)
+.\train.bat
 ```
 
-> Mở **PowerShell** tại thư mục `Train---
+`train.bat` sẽ:
+- Lần đầu (chưa có `.venv\.setup_ok`): tự chạy `setup.ps1` cài Python 3.12 + `.venv` + PyTorch cu128 + thư viện + weights.
+- Sau đó chạy `train_unified.py`: tự giải nén zip, chuẩn hoá `data.yaml`, kiểm tra GPU rồi train.
+- Mọi tham số được chuyển tiếp: `.\train.bat --batch 16 --epochs 300`, `.\train.bat --resume`.
+
+> Cập nhật code mới: `git pull`. Muốn cài lại môi trường: xoá `.venv\` hoặc chạy `setup.ps1 -Recreate`.
+> Yêu cầu duy nhất trên máy: **NVIDIA driver ≥ 570** (RTX 50-series), có Internet ở lần chạy đầu, và `git`.
+
+Phần dưới đây là chi tiết từng bước nếu muốn chạy tay.
+
+---
 
 ### 📦 Lệnh 1 — Cài tự động (Python 3.12 + .venv + PyTorch cu128 + thư viện + tạo thư mục)
 
@@ -44,7 +53,7 @@ Script `setup.ps1` sẽ:
 
 ### 📂 Lệnh 2 — Đặt dataset (chọn 1 cách)
 
-- **Zip:** copy `yolo_dataset_unified.zip` vào `datasets\` → lần chạy train đầu tiên sẽ tự giải nén.
+- **Zip:** copy `yolo_dataset_unified.zip` vào thư mục gốc project hoặc `datasets\` → lần chạy train đầu tiên sẽ tự giải nén.
 - **Thư mục:** copy ảnh/nhãn vào `datasets\yolo_dataset_unified\{train,val}\{images,labels}` và `data.yaml` vào `datasets\yolo_dataset_unified\`.
 
 ---
@@ -83,6 +92,7 @@ powershell -ExecutionPolicy Bypass -File .\download_weights.ps1 -Models yolo11l,
 
 ```text
 Train_Server/
+├── train.bat                # 1 lệnh: setup (lần đầu) + train
 ├── setup.ps1                # Cài môi trường + tạo thư mục
 ├── download_weights.ps1     # Tải sẵn yolo11*.pt vào weights\
 ├── train_unified.py         # Script huấn luyện YOLO11l @ 960
@@ -122,7 +132,8 @@ Train_Server/
 | `Không nhận được GPU NVIDIA CUDA` / `GPU_mem 0G` | Đang dùng torch bản CPU | `.\setup.ps1 -Recreate` |
 | `không hỗ trợ sm_120` | Torch build CUDA cũ (< 12.8) | `.\setup.ps1 -Recreate` |
 | `No module named 'ultralytics'` | Chưa cài thư viện | Chạy lại `.\setup.ps1` |
-| `Không thấy cả thư mục ... lẫn file ...zip` | Thiếu dataset | Copy `yolo_dataset_unified.zip` vào `datasets/` |
+| `Dataset trống: ... không thấy file ...zip` | Thiếu dataset | Copy `yolo_dataset_unified.zip` vào thư mục gốc hoặc `datasets/` |
+| `không phải file zip hợp lệ` | Zip tải/copy chưa xong hoặc hỏng | Tải lại zip, xoá thư mục `datasets/yolo_dataset_unified` rồi chạy lại |
 | `running scripts is disabled` | Windows chặn chạy file .ps1 | Chạy kèm `-ExecutionPolicy Bypass` như Lệnh 1 |
 | CUDA out of memory | Batch quá lớn | `--batch 0.6` hoặc `--batch 12` |
 

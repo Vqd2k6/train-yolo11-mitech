@@ -19,3 +19,7 @@ runs/
 .DS_Store
 .vscode/
 .idea/
+
+# Dataset zip / weights tải về (file lớn, không đưa lên git)
+*.zip
+weights/
