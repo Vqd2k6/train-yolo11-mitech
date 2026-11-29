@@ -13,6 +13,15 @@ cd Train_Server
 .\train.bat
 ```
 
+> **Máy chưa có git?** (hay gặp trên server thuê) — tải code dạng zip thay cho `git clone`:
+> ```powershell
+> [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+> Invoke-WebRequest https://github.com/Vqd2k6/train-yolo11-mitech/archive/refs/heads/main.zip -OutFile Train_Server.zip -UseBasicParsing
+> Expand-Archive Train_Server.zip -DestinationPath . -Force
+> Rename-Item train-yolo11-mitech-main Train_Server
+> cd Train_Server
+> ```
+
 `train.bat` sẽ:
 - Lần đầu (chưa có `.venv\.setup_ok`): tự chạy `setup.ps1` cài Python 3.12 + `.venv` + PyTorch cu128 + thư viện + weights.
 - Sau đó chạy `train_unified.py`: tự giải nén zip, chuẩn hoá `data.yaml`, kiểm tra GPU rồi train.
