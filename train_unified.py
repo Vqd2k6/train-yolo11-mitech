@@ -12,6 +12,7 @@ import yaml
 BASE_DIR = Path(__file__).resolve().parent
 DATASETS_DIR = BASE_DIR / "datasets"
 RUNS_DIR = BASE_DIR / "runs"
+WEIGHTS_DIR = BASE_DIR / "weights"
 
 DEFAULT_ZIP_NAME = "yolo_dataset_unified.zip"
 DEFAULT_DATASET_NAME = "yolo_dataset_unified"
@@ -74,6 +75,18 @@ def check_hardware(device: str) -> None:
     print("=" * 60)
 
 
+def resolve_model(name: str) -> str:
+    """Prefer a local copy in weights/ (from download_weights.ps1); otherwise let Ultralytics download it."""
+    p = Path(name)
+    if p.exists():
+        return str(p.resolve())
+    local = WEIGHTS_DIR / p.name
+    if local.exists():
+        return str(local)
+    print(f"Chưa có {local}, Ultralytics sẽ tự tải {p.name} (cần Internet). Chạy download_weights.ps1 để tải sẵn.")
+    return name
+
+
 def find_data_yaml(ds_dir: Path) -> Path:
     """Locate data.yaml at ds_dir or one level below (zip from Colab nests a folder) without scanning all images."""
     for cand in (ds_dir / "data.yaml", *sorted(ds_dir.glob("*/data.yaml"))):
@@ -125,7 +138,12 @@ def main() -> None:
     args = parse_args()
     check_hardware(args.device)
 
-    from ultralytics import YOLO
+    from ultralytics import YOLO, settings
+
+    # Cho Ultralytics tìm weights (vd yolo11n.pt dùng cho AMP check) trong weights/ của project.
+    WEIGHTS_DIR.mkdir(parents=True, exist_ok=True)
+    if Path(settings["weights_dir"]).resolve() != WEIGHTS_DIR.resolve():
+        settings.update({"weights_dir": str(WEIGHTS_DIR)})
 
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -138,8 +156,9 @@ def main() -> None:
         return
 
     yaml_path = setup_dataset(args.dataset, args.zip_name)
-    print(f"Khởi tạo model: {args.model} | imgsz={args.imgsz} | epochs={args.epochs} | batch={args.batch}")
-    model = YOLO(args.model)
+    model_path = resolve_model(args.model)
+    print(f"Khởi tạo model: {model_path} | imgsz={args.imgsz} | epochs={args.epochs} | batch={args.batch}")
+    model = YOLO(model_path)
     model.train(
         data=str(yaml_path),
         epochs=args.epochs,

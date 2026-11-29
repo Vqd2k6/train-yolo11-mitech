@@ -11,7 +11,8 @@ param(
     [string]$PythonVersion = "3.12.10",
     [string]$Cuda = "cu128",
     [switch]$SkipInstall,
-    [switch]$Recreate          # xoá .venv cũ và cài lại từ đầu
+    [switch]$Recreate,         # xoá .venv cũ và cài lại từ đầu
+    [switch]$SkipWeights       # không tải sẵn yolo11l.pt / yolo11n.pt
 )
 
 $ErrorActionPreference = "Stop"
@@ -158,10 +159,17 @@ Set-Content -Path $checkFile -Value $check -Encoding ASCII
 Run $VenvPy $checkFile
 Remove-Item $checkFile -Force -ErrorAction SilentlyContinue
 
+# -----------------------------------------------------------------------------
+# 7. Tải sẵn weights vào weights\ (để train được khi server mất mạng)
+# -----------------------------------------------------------------------------
+if (-not $SkipWeights) {
+    try { & (Join-Path $Root "download_weights.ps1") }
+    catch { Warn "Tải weights lỗi: $($_.Exception.Message). Chạy lại .\download_weights.ps1 sau, hoặc để train tự tải." }
+}
+
 Step "HOÀN TẤT"
 Write-Host @"
     Chạy train:
       .\.venv\Scripts\python.exe train_unified.py
       .\.venv\Scripts\python.exe train_unified.py --resume
-    Server offline: copy yolo11l.pt vào weights\ rồi thêm  --model weights\yolo11l.pt
 "@ -ForegroundColor Green

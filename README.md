@@ -29,11 +29,13 @@ Script `setup.ps1` sẽ:
 4. Tạo virtual env `.venv\` riêng cho project.
 5. Cài torch + torchvision từ index `cu128` **trước**, rồi mới cài `requirements.txt`.
 6. Kiểm tra GPU có nhận và torch có hỗ trợ `sm_120` hay không.
+7. Tải sẵn `yolo11l.pt` + `yolo11n.pt` vào `weights\` và font `Arial.ttf` (gọi `download_weights.ps1`).
 
 | Tuỳ chọn | Tác dụng |
 |---|---|
 | `-SkipInstall` | Chỉ tạo thư mục, không cài gì |
 | `-Recreate` | Xoá `.venv` cũ rồi cài lại từ đầu |
+| `-SkipWeights` | Không tải weights |
 | `-Cuda cu130` | Đổi bản CUDA của torch |
 
 > Chạy lại nhiều lần vẫn an toàn: bước nào đã xong thì được bỏ qua. ⏱ Lần đầu mất khoảng **5–15 phút** (tải ~3GB).
@@ -76,6 +78,7 @@ rnet** để tải `yolo11l.pt`, `yolo11n.pt` (AMP check) và font `Arial.ttf`.
 ```text
 Train_Server/
 ├── setup.ps1                # Cài môi trường + tạo thư mục
+├── download_weights.ps1     # Tải sẵn yolo11*.pt vào weights\
 ├── train_unified.py         # Script huấn luyện YOLO11l @ 960
 ├── requirements.txt
 ├── README.md
