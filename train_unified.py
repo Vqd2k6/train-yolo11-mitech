@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 import zipfile
@@ -34,10 +35,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--run-name", default=DEFAULT_RUN_NAME, help="Tên thư mục lưu run trong Train_Server/runs/")
     p.add_argument("--epochs", type=int, default=250, help="Số epoch tối đa (mặc định: 250)")
     p.add_argument("--imgsz", type=int, default=960, help="Kích thước ảnh train (mặc định: 960)")
-    p.add_argument("--batch", type=parse_batch, default=0.70,
-                   help="Batch: số nguyên (vd 16) hoặc tỉ lệ VRAM 0-1 cho AutoBatch (mặc định 0.70 = ~70%% VRAM; -1 = 60%%)")
+    p.add_argument("--batch", type=parse_batch, default=0.78,
+                   help="Batch: số nguyên (vd 16) hoặc tỉ lệ VRAM 0-1 cho AutoBatch (mặc định 0.78 = ~78%% VRAM; -1 = 60%%)")
     p.add_argument("--patience", type=int, default=40, help="Early stopping patience (mặc định: 40)")
-    p.add_argument("--workers", type=int, default=8, help="Số luồng DataLoader CPU (mặc định: 8)")
+    p.add_argument("--workers", type=int, default=12, help="Số luồng DataLoader CPU (mặc định: 12, tự giới hạn theo số nhân CPU)")
     p.add_argument("--cache", choices=["none", "ram", "disk"], default="none",
                    help="Cache ảnh để load nhanh hơn: ram (cần RAM lớn) | disk (ghi .npy cạnh ảnh) | none")
     p.add_argument("--device", default="0", help="GPU device id (mặc định: 0)")
@@ -45,13 +46,17 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-def check_hardware(device: str) -> None:
+def check_hardware(device: str, workers: int) -> None:
     """Print GPU/CUDA info and fail early if this PyTorch build cannot run on the GPU (e.g. Blackwell sm_120)."""
     import torch
 
     print("=" * 60)
     print("KIỂM TRA PHẦN CỨNG")
     print(f"Python  : {sys.version.split()[0]}")
+    cpus = os.cpu_count() or 1
+    print(f"CPU     : {cpus} luồng | workers yêu cầu: {workers}")
+    if workers > cpus:
+        print(f"  [!] Máy chỉ có {cpus} luồng CPU -> Ultralytics sẽ tự hạ workers xuống {cpus}.")
     print(f"PyTorch : {torch.__version__}")
     print(f"CUDA    : {torch.version.cuda} | Available: {torch.cuda.is_available()}")
     if not torch.cuda.is_available():
@@ -141,7 +146,7 @@ def setup_dataset(dataset_name: str, zip_name: str) -> Path:
 
 def main() -> None:
     args = parse_args()
-    check_hardware(args.device)
+    check_hardware(args.device, args.workers)
 
     from ultralytics import YOLO, settings
 

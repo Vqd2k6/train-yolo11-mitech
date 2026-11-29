@@ -115,9 +115,9 @@ Train_Server/
 | `--model` | `yolo11l.pt` | Weights khởi tạo |
 | `--epochs` | `250` | Số epoch tối đa |
 | `--imgsz` | `960` | Kích thước ảnh |
-| `--batch` | `0.70` | Số nguyên (vd `16`) hoặc tỉ lệ VRAM cho AutoBatch |
+| `--batch` | `0.78` | Số nguyên (vd `16`) hoặc tỉ lệ VRAM cho AutoBatch (0.78 = ~78% VRAM) |
 | `--patience` | `40` | Early stopping |
-| `--workers` | `8` | Luồng đọc ảnh |
+| `--workers` | `12` | Luồng đọc ảnh (tự giới hạn theo số nhân CPU) |
 | `--cache` | `none` | `ram` / `disk` để load ảnh nhanh hơn |
 | `--device` | `0` | GPU id |
 | `--run-name` | `yolo11l_unified_960` | Tên thư mục trong `runs/` |
