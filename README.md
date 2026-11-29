@@ -4,7 +4,7 @@ Hệ thống huấn luyện mô hình **YOLOv11** trên **NVIDIA GeForce RTX 509
 
 ---
 
-## ⚡ NHANH: 3 Lệnh Trực Tiếp (Không Cần File Trung Gian)
+## ⚡ NHANH: 3 Lệnh
 
 ### 📂 Lệnh 0 — Kéo code về server
 
@@ -14,49 +14,49 @@ cd Train_Server
 # Lần sau cập nhật code mới:  git pull
 ```
 
-> Mở **PowerShell** tại thư mục `Train_Server`, chạy lần lượt:
+> Mở **PowerShell** tại thư mục `Train---
+
+### 📦 Lệnh 1 — Cài tự động (Python 3.12 + .venv + PyTorch cu128 + thư viện + tạo thư mục)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+Script `setup.ps1` sẽ:
+1. Tạo sẵn thư mục rỗng: `datasets\yolo_dataset_unified\{train,val}\{images,labels}`, `runs\`, `weights\`.
+2. Kiểm tra `nvidia-smi` (NVIDIA driver).
+3. Tìm Python 3.12; nếu chưa có thì tự tải và cài (có quyền Admin thì cài vào `C:\Program Files\Python312`, không thì cài cho user hiện tại).
+4. Tạo virtual env `.venv\` riêng cho project.
+5. Cài torch + torchvision từ index `cu128` **trước**, rồi mới cài `requirements.txt`.
+6. Kiểm tra GPU có nhận và torch có hỗ trợ `sm_120` hay không.
+
+| Tuỳ chọn | Tác dụng |
+|---|---|
+| `-SkipInstall` | Chỉ tạo thư mục, không cài gì |
+| `-Recreate` | Xoá `.venv` cũ rồi cài lại từ đầu |
+| `-Cuda cu130` | Đổi bản CUDA của torch |
+
+> Chạy lại nhiều lần vẫn an toàn: bước nào đã xong thì được bỏ qua. ⏱ Lần đầu mất khoảng **5–15 phút** (tải ~3GB).
 
 ---
 
-### 📥 Lệnh 1 — Tải & Cài Python 3.12 Trực Tiếp
+### 📂 Lệnh 2 — Đặt dataset (chọn 1 cách)
 
-```powershell
-Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe" -OutFile "$env:TEMP\py312.exe" -UseBasicParsing; Start-Process "$env:TEMP\py312.exe" -ArgumentList '/quiet InstallAllUsers=1 PrependPath=1 Include_pip=1 Include_launcher=0 TargetDir="C:\Program Files\Python312"' -Wait; Remove-Item "$env:TEMP\py312.exe" -Force
-```
-
-> ⏱ Mất ~1 phút. Cần **quyền Admin** (chuột phải PowerShell → Run as Administrator).
+- **Zip:** copy `yolo_dataset_unified.zip` vào `datasets\` → lần chạy train đầu tiên sẽ tự giải nén.
+- **Thư mục:** copy ảnh/nhãn vào `datasets\yolo_dataset_unified\{train,val}\{images,labels}` và `data.yaml` vào `datasets\yolo_dataset_unified\`.
 
 ---
 
-### 📦 Lệnh 2 — Cài PyTorch CUDA 12.8 (stable) rồi tới thư viện
-
-> **Thứ tự quan trọng:** cài torch từ index `cu128` TRƯỚC. Nếu cài `ultralytics` trước, pip sẽ kéo torch bản CPU từ PyPI.
+### 🚀 Lệnh 3 — Chạy Train (YOLO11l @ 960)
 
 ```powershell
-$py = "C:\Program Files\Python312\python.exe"
-& $py -m pip install --upgrade pip
-& $py -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
-& $py -m pip install -r requirements.txt
-& $py -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_arch_list())"
+.\.venv\Scripts\python.exe train_unified.py
+# Tuỳ chỉnh:   .\.venv\Scripts\python.exe train_unified.py --batch 16 --epochs 300 --cache disk
+# Resume:      .\.venv\Scripts\python.exe train_unified.py --resume
 ```
 
-> Dòng cuối phải in `True` và có `sm_120` trong danh sách. Không cần `torchaudio`.
-> ⏱ Mất **5–15 phút** (tải ~3GB).
-
----
-
-### 🚀 Lệnh 3 — Chạy Train (bộ dataset unified, YOLO11l @ 960)
-
-Copy `yolo_dataset_unified.zip` vào `Train_Server\datasets\` rồi chạy:
-
-```powershell
-& "C:\Program Files\Python312\python.exe" train_unified.py
-# Tuỳ chỉnh:   ... train_unified.py --batch 16 --epochs 300 --cache disk
-# Resume:      ... train_unified.py --resume
-```
-
-> Lần đầu chạy, Ultralytics cần **Internet** để tải `yolo11l.pt`, `yolo11n.pt` (AMP check) và font `Arial.ttf`.
-> Server offline thì copy sẵn `yolo11l.pt` vào `Train_Server\` và chạy với `--model yolo11l.pt`.
+rnet** để tải `yolo11l.pt`, `yolo11n.pt` (AMP check) và font `Arial.ttf`.
+> Server offline thì copy sẵn `yolo11l.pt` vào `weights\` và chạy với `--model weights\yolo11l.pt`.
 
 ---
 
@@ -65,7 +65,7 @@ Copy `yolo_dataset_unified.zip` vào `Train_Server\datasets\` rồi chạy:
 | Thông số | Chi tiết |
 | :--- | :--- |
 | **GPU** | NVIDIA GeForce RTX 5090 — 32 GB VRAM — Blackwell `sm_120` |
-| **Python** | `3.12` tại `C:\Program Files\Python312\python.exe` |
+| **Python** | `3.12`, chạy qua `.venv\Scripts\python.exe` |
 | **PyTorch** | bản stable, build CUDA `cu128` trở lên (bắt buộc cho `sm_120`) |
 | **YOLO** | Ultralytics `>= 8.3` (YOLO11) |
 
@@ -75,12 +75,15 @@ Copy `yolo_dataset_unified.zip` vào `Train_Server\datasets\` rồi chạy:
 
 ```text
 Train_Server/
+├── setup.ps1                # Cài môi trường + tạo thư mục
 ├── train_unified.py         # Script huấn luyện YOLO11l @ 960
 ├── requirements.txt
 ├── README.md
 ├── datasets/                # (không đưa lên git)
 │   ├── yolo_dataset_unified.zip     # copy vào đây, tự giải nén lần đầu
 │   └── yolo_dataset_unified/        # thư mục giải nén, data.yaml tự cập nhật path
+├── weights/                 # (không đưa lên git) file .pt tải sẵn
+├── .venv/                   # (không đưa lên git) môi trường Python
 └── runs/                    # (không đưa lên git) kết quả train
 ```
 
@@ -107,10 +110,11 @@ Train_Server/
 
 | Lỗi | Nguyên nhân | Khắc phục |
 |---|---|---|
-| `Không nhận được GPU NVIDIA CUDA` / `GPU_mem 0G` | Đang dùng torch bản CPU | Cài lại torch từ index `cu128` (Lệnh 2) |
-| `không hỗ trợ sm_120` | Torch build CUDA cũ (< 12.8) | Cài lại torch từ index `cu128` |
-| `No module named 'ultralytics'` | Chưa cài thư viện | `pip install -r requirements.txt` |
+| `Không nhận được GPU NVIDIA CUDA` / `GPU_mem 0G` | Đang dùng torch bản CPU | `.\setup.ps1 -Recreate` |
+| `không hỗ trợ sm_120` | Torch build CUDA cũ (< 12.8) | `.\setup.ps1 -Recreate` |
+| `No module named 'ultralytics'` | Chưa cài thư viện | Chạy lại `.\setup.ps1` |
 | `Không thấy cả thư mục ... lẫn file ...zip` | Thiếu dataset | Copy `yolo_dataset_unified.zip` vào `datasets/` |
+| `running scripts is disabled` | Windows chặn chạy file .ps1 | Chạy kèm `-ExecutionPolicy Bypass` như Lệnh 1 |
 | CUDA out of memory | Batch quá lớn | `--batch 0.6` hoặc `--batch 12` |
 
 ---
