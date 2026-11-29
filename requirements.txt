@@ -1,0 +1,10 @@
+# =============================================================================
+# requirements.txt - Train_Server YOLO11 | RTX 5090 (Blackwell sm_120)
+#
+# THỨ TỰ CÀI BẮT BUỘC (nếu cài ultralytics trước, pip sẽ kéo torch bản CPU từ PyPI):
+#   1) pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+#   2) pip install -r requirements.txt          (từ PyPI, KHÔNG thêm --index-url)
+# =============================================================================
+
+ultralytics>=8.3.0   # bản >=8.3 đã có YOLO11; tự kéo opencv-python, pillow, pyyaml, matplotlib, numpy, tqdm...
+pyyaml

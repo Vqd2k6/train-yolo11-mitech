@@ -1,0 +1,21 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# YOLO Training Data and Output
+datasets/
+runs/
+*.pt
+*.engine
+*.onnx
+
+# IDE / OS files
+.DS_Store
+.vscode/
+.idea/
